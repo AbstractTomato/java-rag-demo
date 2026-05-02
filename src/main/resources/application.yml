@@ -1,0 +1,90 @@
+spring:
+  application:
+    name: java-rag-demo
+
+server:
+  port: 8090
+
+rag:
+  retrieval-mode: hybrid
+
+  chunk-size: 300
+  overlap: 80
+  min-page-chars: 80
+  min-chunk-chars: 40
+
+  keyword-top-k: 10
+  vector-top-k: 10
+  final-top-k: 5
+
+  vector-weight: 0.7
+  keyword-weight: 0.3
+
+  data-dir: data
+  dashscope-base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
+  model-name: qwen-plus
+  api-key: sk-3963719e9b744861b374ccb74055d83e
+
+
+  noise-patterns:
+    - ".*公众号.*"
+    - ".*扫码.*"
+    - ".*二维码.*"
+    - ".*加群.*"
+    - ".*关注.*"
+    - "^\\s*第?\\s*\\d+\\s*页\\s*$"
+    - "^\\s*\\d+\\s*/\\s*\\d+\\s*$"
+    - ".*大家好，我是.*"
+
+  bad-page-patterns:
+    - ".*大家好，我是.*"
+    - ".*累计发布.*"
+    - ".*目录.*"
+    - ".*二维码.*"
+    - ".*关注公众号.*"
+
+  topic-sources:
+    java-interview:
+      - "1.JavaInterview.pdf"
+    java-se:
+      - "2.JavaSE.pdf"
+    java-collection:
+      - "3.JavaVenue.pdf"
+    java-juc:
+      - "4.JavaJUC.pdf"
+    java-jvm:
+      - "5.JavaJVM.pdf"
+    spring:
+      - "6.Spring.pdf"
+    mysql:
+      - "7.MySQL.pdf"
+    redis:
+      - "8.Redis.pdf"
+    mq:
+      - "12.MQ.pdf"
+
+  important-terms:
+    - "java"
+    - "jdk"
+    - "jre"
+    - "jvm"
+    - "垃圾回收"
+    - "gc"
+    - "spring"
+    - "ioc"
+    - "aop"
+    - "mysql"
+    - "索引"
+    - "事务"
+    - "mvcc"
+    - "redis"
+    - "缓存"
+    - "mq"
+    - "消息队列"
+    - "线程"
+    - "线程池"
+    - "锁"
+    - "并发"
+    - "hashmap"
+    - "arraylist"
+    - "concurrenthashmap"
