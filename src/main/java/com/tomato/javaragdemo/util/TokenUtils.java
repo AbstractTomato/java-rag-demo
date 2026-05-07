@@ -1,49 +1,78 @@
 package com.tomato.javaragdemo.util;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * 分词工具类
- *
- * 作用：
- * 1. 对中英文文本做最基础的 token 提取
- * 2. 给关键词检索提供统一分词入口
- *
- * 说明：
- * 这里不是专业中文分词器，
- * 只是做一个“够用”的中英文 token 抽取版本。
+ * 文本分词工具
  */
 public class TokenUtils {
 
-    /*
-     * 匹配规则：
-     * 1. 连续中文
-     * 2. 连续英文、数字、下划线、常见符号
-     */
     private static final Pattern TOKEN_PATTERN =
             Pattern.compile("[\\u4e00-\\u9fff]+|[a-zA-Z0-9_+\\-#.]+");
 
-    /*
-     * 对输入文本做简单的分词
-     */
+    private TokenUtils() {
+    }
+
     public static List<String> tokenize(String text) {
         List<String> tokens = new ArrayList<>();
+
         if (text == null || text.isBlank()) {
             return tokens;
         }
 
         Matcher matcher = TOKEN_PATTERN.matcher(text.toLowerCase());
         while (matcher.find()) {
-            tokens.add(matcher.group().trim());
+            String token = matcher.group().trim();
+            if (!token.isEmpty()) {
+                tokens.add(token);
+            }
         }
 
         return tokens;
     }
 
-    private TokenUtils() {
-        //工具类不允许new
+    public static List<String> tokenizeAndFilter(String text, Collection<String> stopWords) {
+        List<String> raw = tokenize(text);
+        if (raw.isEmpty()) {
+            return raw;
+        }
+
+        Set<String> stopSet = new HashSet<>();
+        if (stopWords != null) {
+            for (String s : stopWords) {
+                if (s != null && !s.isBlank()) {
+                    stopSet.add(s.toLowerCase());
+                }
+            }
+        }
+
+        List<String> result = new ArrayList<>();
+        for (String token : raw) {
+            if (token.length() <= 1) {
+                continue;
+            }
+            if (stopSet.contains(token)) {
+                continue;
+            }
+            result.add(token);
+        }
+        return result;
+    }
+
+    public static String normalizeTopicName(String value) {
+        if (value == null || value.isBlank()) {
+            return "default";
+        }
+
+        String text = value.toLowerCase()
+                .replace(".pdf", "")
+                .replaceAll("^[0-9._\\-\\s]+", "")
+                .replaceAll("[^a-z0-9\\u4e00-\\u9fff]+", "_")
+                .replaceAll("_+", "_")
+                .replaceAll("^_+|_+$", "");
+
+        return text.isBlank() ? "default" : text;
     }
 }

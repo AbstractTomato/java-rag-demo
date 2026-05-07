@@ -1,67 +1,52 @@
 package com.tomato.javaragdemo.service;
 
 import com.tomato.javaragdemo.config.RagProperties;
+import com.tomato.javaragdemo.util.TokenUtils;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Map;
 
 /**
- * 主题路由服务
+ * 文档主题识别服务
  *
- * 作用：
- * 1. 根据来源文件名判断所属主题
- * 2. 后续检索时可以按 topic 进行分组或路由
- *
- * @Service
- *   表示这是业务层组件，交给 Spring 容器管理
+ * 规则：
+ * 1. 优先走 topic-sources 配置
+ * 2. 如果配置里没有，再从文件名自动推断 topic
  */
 @Service
 public class TopicRouteService {
-    /*
-    注入配置类
-    用于读取application.yml中的rag.topic-sources配置
-     */
+
     private final RagProperties ragProperties;
 
     public TopicRouteService(RagProperties ragProperties) {
         this.ragProperties = ragProperties;
     }
 
-    /**
-     * 根据文件名识别主题
-     *
-     * 逻辑：
-     * 1. 遍历 topicSources
-     * 2. 看当前 source 是否在某个 topic 对应的文件列表里
-     * 3. 如果匹配成功，就返回该 topic
-     * 4. 如果没有匹配到，就返回 default
-     */
-
-    public String detectTopicBySource(String source){
-        if (source == null || source.length() == 0){
+    public String detectTopicBySource(String source) {
+        if (source == null || source.isBlank()) {
             return "default";
         }
 
         Map<String, List<String>> topicSources = ragProperties.getTopicSources();
-        if (topicSources == null || topicSources.isEmpty()){
-            return "default";
-        }
+        if (topicSources != null && !topicSources.isEmpty()) {
+            for (Map.Entry<String, List<String>> entry : topicSources.entrySet()) {
+                String topic = entry.getKey();
+                List<String> files = entry.getValue();
 
-        for (Map.Entry<String, List<String>> entry : topicSources.entrySet()) {
-            String topic = entry.getKey();
-            List<String> sourceList = entry.getValue();
+                if (files == null) {
+                    continue;
+                }
 
-            if (sourceList == null || sourceList.isEmpty()){
-                continue;
-            }
-
-            for (String fileName : sourceList) {
-                if (source.equalsIgnoreCase(fileName)){
-                    return topic;
+                for (String fileName : files) {
+                    if (source.equalsIgnoreCase(fileName)) {
+                        return topic;
+                    }
                 }
             }
         }
-        return "default";
+
+        // 自动从文件名推断 topic
+        return TokenUtils.normalizeTopicName(source);
     }
 }

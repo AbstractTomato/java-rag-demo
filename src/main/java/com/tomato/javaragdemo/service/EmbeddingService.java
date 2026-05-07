@@ -29,8 +29,8 @@ public class EmbeddingService {
         this.restTemplate = restTemplate;
     }
 
-    /*
-    对输入文本生成向量
+    /**
+     *  对输入文本生成向量
      */
     public double[] embed(String text){
         if(text == null || text.isBlank()){
@@ -45,7 +45,7 @@ public class EmbeddingService {
         String url = ragProperties.getDashscopeBaseUrl() + "/embeddings";
 
         EmbeddingRequest request = new EmbeddingRequest();
-        request.setModel(ragProperties.getModelName());
+        request.setModel(ragProperties.getEmbeddingModel());
         request.setInput(text);
 
         HttpHeaders headers = new HttpHeaders();

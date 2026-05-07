@@ -23,7 +23,12 @@ rag:
   data-dir: data
   dashscope-base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
   model-name: qwen-plus
+  embedding-model: text-embedding-v4
+  build-vector-index-on-startup: true
+
   api-key: sk-3963719e9b744861b374ccb74055d83e
+
+  index-dir: rag_index
 
 
   noise-patterns:
@@ -44,15 +49,15 @@ rag:
     - ".*关注公众号.*"
 
   topic-sources:
-    java-interview:
+    java_interview:
       - "1.JavaInterview.pdf"
-    java-se:
+    java_se:
       - "2.JavaSE.pdf"
-    java-collection:
+    java_collection:
       - "3.JavaVenue.pdf"
-    java-juc:
+    java_juc:
       - "4.JavaJUC.pdf"
-    java-jvm:
+    java_jvm:
       - "5.JavaJVM.pdf"
     spring:
       - "6.Spring.pdf"
@@ -63,28 +68,253 @@ rag:
     mq:
       - "12.MQ.pdf"
 
-  important-terms:
-    - "java"
-    - "jdk"
-    - "jre"
-    - "jvm"
-    - "垃圾回收"
-    - "gc"
-    - "spring"
-    - "ioc"
-    - "aop"
-    - "mysql"
-    - "索引"
-    - "事务"
-    - "mvcc"
-    - "redis"
-    - "缓存"
-    - "mq"
-    - "消息队列"
-    - "线程"
-    - "线程池"
-    - "锁"
-    - "并发"
-    - "hashmap"
-    - "arraylist"
-    - "concurrenthashmap"
+    # 配置驱动的 topic 种子词
+    topic-seed-terms:
+      java_interview:
+        - "面试"
+        - "八股"
+        - "面经"
+
+      java_se:
+        - "java基础"
+        - "面向对象"
+        - "多态"
+        - "重写"
+        - "重载"
+        - "泛型"
+        - "反射"
+        - "注解"
+        - "异常"
+        - "jdk"
+        - "jre"
+
+      java_collection:
+        - "集合"
+        - "容器"
+        - "collection"
+        - "list"
+        - "set"
+        - "map"
+        - "hashmap"
+        - "concurrenthashmap"
+        - "arraylist"
+        - "linkedlist"
+        - "treemap"
+
+      java_juc:
+        - "线程"
+        - "线程池"
+        - "锁"
+        - "并发"
+        - "juc"
+        - "aqs"
+        - "cas"
+        - "volatile"
+        - "synchronized"
+        - "countdownlatch"
+        - "semaphore"
+        - "reentrantlock"
+        - "executor"
+        - "threadpoolexecutor"
+
+      java_jvm:
+        - "jvm"
+        - "gc"
+        - "垃圾回收"
+        - "垃圾回收器"
+        - "收集器"
+        - "cms"
+        - "g1"
+        - "zgc"
+        - "serial"
+        - "parallel"
+        - "类加载"
+        - "双亲委派"
+        - "oom"
+
+      spring:
+        - "spring"
+        - "springboot"
+        - "ioc"
+        - "di"
+        - "aop"
+        - "bean"
+        - "springmvc"
+        - "applicationcontext"
+        - "beanfactory"
+        - "cglib"
+        - "jdk代理"
+        - "动态代理"
+        - "自动装配"
+        - "spring.factories"
+
+      mysql:
+        - "mysql"
+        - "sql"
+        - "索引"
+        - "事务"
+        - "mvcc"
+        - "b+树"
+        - "聚簇索引"
+        - "联合索引"
+        - "回表"
+        - "覆盖索引"
+        - "最左匹配"
+        - "隔离级别"
+
+      redis:
+        - "redis"
+        - "缓存"
+        - "zset"
+        - "跳表"
+        - "rdb"
+        - "aof"
+        - "缓存穿透"
+        - "缓存击穿"
+        - "缓存雪崩"
+        - "分布式锁"
+        - "哨兵"
+        - "集群"
+
+      mq:
+        - "mq"
+        - "消息队列"
+        - "消息中间件"
+        - "kafka"
+        - "rocketmq"
+        - "rabbitmq"
+        - "削峰"
+        - "异步"
+        - "解耦"
+        - "重复消费"
+        - "幂等"
+        - "顺序消息"
+        - "消息丢失"
+        - "消息积压"
+        - "选型"
+
+    important-terms:
+      - "java"
+      - "javase"
+      - "jdk"
+      - "jre"
+      - "jvm"
+      - "面向对象"
+      - "封装"
+      - "继承"
+      - "多态"
+      - "泛型"
+      - "反射"
+      - "注解"
+      - "异常"
+      - "collection"
+      - "list"
+      - "set"
+      - "map"
+      - "arraylist"
+      - "linkedlist"
+      - "hashmap"
+      - "hashset"
+      - "treemap"
+      - "concurrenthashmap"
+      - "线程"
+      - "线程池"
+      - "juc"
+      - "volatile"
+      - "synchronized"
+      - "aqs"
+      - "cas"
+      - "reentrantlock"
+      - "countdownlatch"
+      - "semaphore"
+      - "gc"
+      - "垃圾回收"
+      - "垃圾回收器"
+      - "垃圾收集器"
+      - "收集器"
+      - "g1"
+      - "cms"
+      - "zgc"
+      - "serial"
+      - "parallel"
+      - "内存模型"
+      - "堆"
+      - "栈"
+      - "元空间"
+      - "双亲委派"
+      - "类加载"
+      - "spring"
+      - "springboot"
+      - "ioc"
+      - "di"
+      - "aop"
+      - "bean"
+      - "springmvc"
+      - "applicationcontext"
+      - "beanfactory"
+      - "cglib"
+      - "jdk代理"
+      - "动态代理"
+      - "事务"
+      - "mysql"
+      - "sql"
+      - "索引"
+      - "mvcc"
+      - "b+树"
+      - "聚簇索引"
+      - "联合索引"
+      - "回表"
+      - "覆盖索引"
+      - "最左匹配"
+      - "redis"
+      - "缓存"
+      - "zset"
+      - "跳表"
+      - "rdb"
+      - "aof"
+      - "缓存穿透"
+      - "缓存击穿"
+      - "缓存雪崩"
+      - "mq"
+      - "消息队列"
+      - "消息中间件"
+      - "kafka"
+      - "rocketmq"
+      - "rabbitmq"
+      - "削峰"
+      - "异步"
+      - "解耦"
+
+    router:
+      max-topics: 3
+      min-topic-score: 0.12
+      lexical-weight: 0.45
+      semantic-weight: 0.55
+      max-query-expansion-terms: 8
+      fallback-to-global: true
+      vector-min-similarity: 0.08
+      profile-top-terms: 20
+      stop-words:
+        - "的"
+        - "了"
+        - "和"
+        - "是"
+        - "在"
+        - "与"
+        - "及"
+        - "并"
+        - "一个"
+        - "一种"
+        - "如何"
+        - "为什么"
+        - "什么"
+        - "介绍"
+        - "一下"
+        - "详细"
+        - "一下子"
+        - "为我"
+        - "请"
+        - "帮我"
+        - "一下吧"
+        - "一下呢"
+        - "详细介绍"

@@ -3,70 +3,152 @@ package com.tomato.javaragdemo.config;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
- * 作用：
- * 1. 把 application.yml 里的 rag.* 配置自动绑定到这个类
- * 2. 后续所有 Service 都通过这个类拿配置，不要写死常量
- *
- * 注解说明：
- * @Component
- *   把当前类交给 Spring 容器管理，后续可以直接注入使用
- *
- * @ConfigurationProperties(prefix = "rag")
- *   表示把配置文件里 rag 开头的配置映射到当前对象
+ * RAG 配置类
  */
-
 @Component
 @ConfigurationProperties(prefix = "rag")
 public class RagProperties {
+
+    private String retrievalMode;
+
     private int chunkSize;
     private int overlap;
     private int minPageChars;
     private int minChunkChars;
 
-    private double vectorWeight;
+    private int keywordTopK;
+    private int vectorTopK;
+    private int finalTopK;
+
     private double keywordWeight;
+    private double vectorWeight;
 
     private String dataDir;
     private String dashscopeBaseUrl;
     private String modelName;
+    private String embeddingModel;
     private String apiKey;
+
+    private boolean buildVectorIndexOnStartup;
 
     private List<String> noisePatterns = new ArrayList<>();
     private List<String> badPagePatterns = new ArrayList<>();
-
-    //主题->来源文件列表
-    private Map<String, List<String>> topicSources = new HashMap<>();
-
-    //重要关键词列表, 检索打分时,如果query和chunk同时包含这些词的话,会额外加分
     private List<String> importantTerms = new ArrayList<>();
 
-    //检索模式
-    private String retrievalMode;
+    /**
+     * 主题 -> 来源文件
+     */
+    private Map<String, List<String>> topicSources = new HashMap<>();
 
-    //关键词召回数量
-    private int keywordTopK;
+    /**
+     * 主题 -> 种子词
+     */
+    private Map<String, List<String>> topicSeedTerms = new HashMap<>();
 
-    //向量召回数量
-    private int vectorTopK;
+    /**
+     * 路由配置
+     */
+    private Router router = new Router();
 
-    //最终返回数量
-    private int finalTopK;
+    /**
+     * 本地持久化索引目录
+     */
+    private String indexDir;
 
-    //模型名称
-    private String embeddingModel;
+    public String getIndexDir() {
+        return indexDir;
+    }
 
-    //项目启动时是否自动构建向量索引
-    private boolean buildVectorIndexOnStartup;
+    public void setIndexDir(String indexDir) {
+        this.indexDir = indexDir;
+    }
 
+    public static class Router {
+        private int maxTopics = 3;
+        private double minTopicScore = 0.12;
+        private double lexicalWeight = 0.45;
+        private double semanticWeight = 0.55;
+        private int maxQueryExpansionTerms = 8;
+        private boolean fallbackToGlobal = true;
+        private double vectorMinSimilarity = 0.08;
+        private int profileTopTerms = 20;
+        private List<String> stopWords = new ArrayList<>();
 
+        public int getMaxTopics() {
+            return maxTopics;
+        }
 
-    //getter和setter
+        public void setMaxTopics(int maxTopics) {
+            this.maxTopics = maxTopics;
+        }
+
+        public double getMinTopicScore() {
+            return minTopicScore;
+        }
+
+        public void setMinTopicScore(double minTopicScore) {
+            this.minTopicScore = minTopicScore;
+        }
+
+        public double getLexicalWeight() {
+            return lexicalWeight;
+        }
+
+        public void setLexicalWeight(double lexicalWeight) {
+            this.lexicalWeight = lexicalWeight;
+        }
+
+        public double getSemanticWeight() {
+            return semanticWeight;
+        }
+
+        public void setSemanticWeight(double semanticWeight) {
+            this.semanticWeight = semanticWeight;
+        }
+
+        public int getMaxQueryExpansionTerms() {
+            return maxQueryExpansionTerms;
+        }
+
+        public void setMaxQueryExpansionTerms(int maxQueryExpansionTerms) {
+            this.maxQueryExpansionTerms = maxQueryExpansionTerms;
+        }
+
+        public boolean isFallbackToGlobal() {
+            return fallbackToGlobal;
+        }
+
+        public void setFallbackToGlobal(boolean fallbackToGlobal) {
+            this.fallbackToGlobal = fallbackToGlobal;
+        }
+
+        public double getVectorMinSimilarity() {
+            return vectorMinSimilarity;
+        }
+
+        public void setVectorMinSimilarity(double vectorMinSimilarity) {
+            this.vectorMinSimilarity = vectorMinSimilarity;
+        }
+
+        public int getProfileTopTerms() {
+            return profileTopTerms;
+        }
+
+        public void setProfileTopTerms(int profileTopTerms) {
+            this.profileTopTerms = profileTopTerms;
+        }
+
+        public List<String> getStopWords() {
+            return stopWords;
+        }
+
+        public void setStopWords(List<String> stopWords) {
+            this.stopWords = stopWords;
+        }
+    }
 
     public String getRetrievalMode() {
         return retrievalMode;
@@ -74,62 +156,6 @@ public class RagProperties {
 
     public void setRetrievalMode(String retrievalMode) {
         this.retrievalMode = retrievalMode;
-    }
-
-    public int getKeywordTopK() {
-        return keywordTopK;
-    }
-
-    public void setKeywordTopK(int keywordTopK) {
-        this.keywordTopK = keywordTopK;
-    }
-
-    public int getVectorTopK() {
-        return vectorTopK;
-    }
-
-    public void setVectorTopK(int vectorTopK) {
-        this.vectorTopK = vectorTopK;
-    }
-
-    public int getFinalTopK() {
-        return finalTopK;
-    }
-
-    public void setFinalTopK(int finalTopK) {
-        this.finalTopK = finalTopK;
-    }
-
-    public String getEmbeddingModel() {
-        return embeddingModel;
-    }
-
-    public void setEmbeddingModel(String embeddingModel) {
-        this.embeddingModel = embeddingModel;
-    }
-
-    public boolean isBuildVectorIndexOnStartup() {
-        return buildVectorIndexOnStartup;
-    }
-
-    public void setBuildVectorIndexOnStartup(boolean buildVectorIndexOnStartup) {
-        this.buildVectorIndexOnStartup = buildVectorIndexOnStartup;
-    }
-
-    public List<String> getImportantTerms() {
-        return importantTerms;
-    }
-
-    public void setImportantTerms(List<String> importantTerms) {
-        this.importantTerms = importantTerms;
-    }
-
-    public Map<String, List<String>> getTopicSources() {
-        return topicSources;
-    }
-
-    public void setTopicSources(Map<String, List<String>> topicSources) {
-        this.topicSources = topicSources;
     }
 
     public int getChunkSize() {
@@ -164,12 +190,28 @@ public class RagProperties {
         this.minChunkChars = minChunkChars;
     }
 
-    public double getVectorWeight() {
-        return vectorWeight;
+    public int getKeywordTopK() {
+        return keywordTopK;
     }
 
-    public void setVectorWeight(double vectorWeight) {
-        this.vectorWeight = vectorWeight;
+    public void setKeywordTopK(int keywordTopK) {
+        this.keywordTopK = keywordTopK;
+    }
+
+    public int getVectorTopK() {
+        return vectorTopK;
+    }
+
+    public void setVectorTopK(int vectorTopK) {
+        this.vectorTopK = vectorTopK;
+    }
+
+    public int getFinalTopK() {
+        return finalTopK;
+    }
+
+    public void setFinalTopK(int finalTopK) {
+        this.finalTopK = finalTopK;
     }
 
     public double getKeywordWeight() {
@@ -178,6 +220,14 @@ public class RagProperties {
 
     public void setKeywordWeight(double keywordWeight) {
         this.keywordWeight = keywordWeight;
+    }
+
+    public double getVectorWeight() {
+        return vectorWeight;
+    }
+
+    public void setVectorWeight(double vectorWeight) {
+        this.vectorWeight = vectorWeight;
     }
 
     public String getDataDir() {
@@ -204,12 +254,28 @@ public class RagProperties {
         this.modelName = modelName;
     }
 
+    public String getEmbeddingModel() {
+        return embeddingModel;
+    }
+
+    public void setEmbeddingModel(String embeddingModel) {
+        this.embeddingModel = embeddingModel;
+    }
+
     public String getApiKey() {
         return apiKey;
     }
 
     public void setApiKey(String apiKey) {
         this.apiKey = apiKey;
+    }
+
+    public boolean isBuildVectorIndexOnStartup() {
+        return buildVectorIndexOnStartup;
+    }
+
+    public void setBuildVectorIndexOnStartup(boolean buildVectorIndexOnStartup) {
+        this.buildVectorIndexOnStartup = buildVectorIndexOnStartup;
     }
 
     public List<String> getNoisePatterns() {
@@ -226,5 +292,37 @@ public class RagProperties {
 
     public void setBadPagePatterns(List<String> badPagePatterns) {
         this.badPagePatterns = badPagePatterns;
+    }
+
+    public List<String> getImportantTerms() {
+        return importantTerms;
+    }
+
+    public void setImportantTerms(List<String> importantTerms) {
+        this.importantTerms = importantTerms;
+    }
+
+    public Map<String, List<String>> getTopicSources() {
+        return topicSources;
+    }
+
+    public void setTopicSources(Map<String, List<String>> topicSources) {
+        this.topicSources = topicSources;
+    }
+
+    public Map<String, List<String>> getTopicSeedTerms() {
+        return topicSeedTerms;
+    }
+
+    public void setTopicSeedTerms(Map<String, List<String>> topicSeedTerms) {
+        this.topicSeedTerms = topicSeedTerms;
+    }
+
+    public Router getRouter() {
+        return router;
+    }
+
+    public void setRouter(Router router) {
+        this.router = router;
     }
 }

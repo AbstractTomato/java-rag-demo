@@ -1,8 +1,8 @@
 package com.tomato.javaragdemo.service;
 
-
 import com.tomato.javaragdemo.config.RagProperties;
 import com.tomato.javaragdemo.model.document.PdfPageDocument;
+import com.tomato.javaragdemo.model.index.PdfFileState;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
@@ -10,34 +10,21 @@ import org.springframework.stereotype.Service;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
 /**
- * PDF读取服务
- * 作用：
- *  1. 扫描 data 目录下所有 PDF 文件
- *  2. 逐页提取文本
- *  3. 对每页文本做清洗
- *  4. 过滤坏页
- *  5. 返回可用的 PdfPageDocument 列表
+ * PDF 读取服务
  *
- *  @Service
- *    表示这是业务层组件，交给 Spring 容器管理
+ * 作用：
+ * 1. 扫描 data 目录下所有 PDF
+ * 2. 逐页提取文本
+ * 3. 支持“只读取指定文件集合”
+ * 4. 支持构建当前文件状态（用于增量更新）
  */
 @Service
 public class PdfService {
 
-    /*
-     * 注入配置类
-     * 用于读取 application.yml 中的 rag.data-dir 配置
-     */
     private final RagProperties ragProperties;
-
-    /*
-     * 注入文本清洗服务
-     * 用于对每一页文本做去噪和坏页判断
-     */
     private final TextCleanService textCleanService;
 
     public PdfService(RagProperties ragProperties, TextCleanService textCleanService) {
@@ -45,83 +32,120 @@ public class PdfService {
         this.textCleanService = textCleanService;
     }
 
-    /*
-    读取data目录下的所有pdf
+    /**
+     * 列出当前 data 目录下的全部 PDF 文件
      */
-    public List<PdfPageDocument> loadPdfDocuments() {
-        List<PdfPageDocument> documents = new ArrayList<>();
-
-        //读取配置中的目录数据
+    public List<File> listPdfFiles() {
         File dataDir = new File(ragProperties.getDataDir());
-
-        //如果目录不存在,直接返回空列表
         if (!dataDir.exists() || !dataDir.isDirectory()) {
-            return documents;
+            return new ArrayList<>();
         }
 
-        //只筛选.pdf文件
-        File[] pdfFiles = dataDir.listFiles(((dir, name) ->
-                name != null && name.toLowerCase().endsWith(".pdf")));
+        File[] pdfFiles = dataDir.listFiles((dir, name) ->
+                name != null && name.toLowerCase().endsWith(".pdf"));
 
-        if (pdfFiles == null || pdfFiles.length == 0){
-            return documents;
+        if (pdfFiles == null || pdfFiles.length == 0) {
+            return new ArrayList<>();
         }
 
-        //逐个pdf处理
-        for (File pdfFile : pdfFiles) {
-            List<PdfPageDocument> filePages = extractPagesFromPdf(pdfFile);
-            documents.addAll(filePages);
-        }
-        
-        return documents;
-
+        List<File> result = new ArrayList<>(Arrays.asList(pdfFiles));
+        result.sort(Comparator.comparing(File::getName));
+        return result;
     }
 
+    /**
+     * 构建当前 PDF 文件状态
+     *
+     * 用于和上一次索引快照对比，判断：
+     * - 新增文件
+     * - 修改文件
+     * - 删除文件
+     */
+    public Map<String, PdfFileState> buildCurrentFileStates() {
+        Map<String, PdfFileState> states = new LinkedHashMap<>();
+
+        for (File file : listPdfFiles()) {
+            PdfFileState state = new PdfFileState(
+                    file.getName(),
+                    file.length(),
+                    file.lastModified()
+            );
+            states.put(file.getName(), state);
+        }
+
+        return states;
+    }
+
+    /**
+     * 读取全部 PDF 文档
+     */
+    public List<PdfPageDocument> loadPdfDocuments() {
+        return loadPdfDocumentsByFiles(listPdfFiles());
+    }
+
+    /**
+     * 只读取指定 PDF 文件
+     *
+     * 这是实现增量更新的关键入口：
+     * 只处理新增或变化的文件，而不是全量重读。
+     */
+    public List<PdfPageDocument> loadPdfDocumentsByFiles(Collection<File> pdfFiles) {
+        List<PdfPageDocument> documents = new ArrayList<>();
+
+        if (pdfFiles == null || pdfFiles.isEmpty()) {
+            return documents;
+        }
+
+        for (File pdfFile : pdfFiles) {
+            documents.addAll(extractPagesFromPdf(pdfFile));
+        }
+
+        return documents;
+    }
+
+    /**
+     * 从单个 PDF 提取页文本
+     */
     private List<PdfPageDocument> extractPagesFromPdf(File pdfFile) {
         List<PdfPageDocument> pages = new ArrayList<>();
 
-        //pdfbox 3. x 推荐使用loader.loadPDF(File)
-        try (PDDocument document = Loader.loadPDF(pdfFile)){
+        try (PDDocument document = Loader.loadPDF(pdfFile)) {
             PDFTextStripper stripper = new PDFTextStripper();
-
-            //尽量按页面上的位置顺序提取
             stripper.setSortByPosition(true);
 
             int totalPages = document.getNumberOfPages();
 
-            for (int pageNo = 1; pageNo <= totalPages; pageNo++){
-                //每次只提取一页
+            for (int pageNo = 1; pageNo <= totalPages; pageNo++) {
                 stripper.setStartPage(pageNo);
                 stripper.setEndPage(pageNo);
 
                 String rawText = stripper.getText(document);
 
-                if (rawText == null || rawText.isBlank()){
+                if (rawText == null || rawText.isBlank()) {
                     continue;
                 }
 
-                //先去噪
-                String cleanedText =  textCleanService.removeNoiseText(rawText);
-
-                if (cleanedText.isBlank()){
+                String cleanedText = textCleanService.removeNoiseText(rawText);
+                if (cleanedText.isBlank()) {
                     continue;
                 }
 
-                //再过滤坏页
-                if (textCleanService.isBadPage(cleanedText)){
+                if (textCleanService.isBadPage(cleanedText)) {
                     continue;
                 }
 
-                PdfPageDocument pdfPageDocument = new PdfPageDocument();
-                pdfPageDocument.setSource(pdfFile.getName());
-                pdfPageDocument.setPage(pageNo);
-                pdfPageDocument.setText(cleanedText);
+                PdfPageDocument doc = new PdfPageDocument();
+                doc.setSource(pdfFile.getName());
+                doc.setPage(pageNo);
+                doc.setText(cleanedText);
 
-                pages.add(pdfPageDocument);
+                pages.add(doc);
             }
-        }catch (IOException e){
-            throw new RuntimeException("读取pdf文件失败:" + pdfFile.getName(), e);
+
+        } catch (IOException e) {
+            throw new RuntimeException("读取 PDF 失败: " + pdfFile.getName(), e);
         }
+
         return pages;
     }
 }

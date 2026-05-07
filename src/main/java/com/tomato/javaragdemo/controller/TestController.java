@@ -5,10 +5,12 @@ import com.tomato.javaragdemo.model.document.PdfPageDocument;
 import com.tomato.javaragdemo.model.document.TextChunk;
 import com.tomato.javaragdemo.model.llm.PromptBundle;
 import com.tomato.javaragdemo.model.response.SearchHit;
+import com.tomato.javaragdemo.model.routing.TopicRouteResult;
 import com.tomato.javaragdemo.service.*;
 import com.tomato.javaragdemo.util.TextSplitter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -23,17 +25,20 @@ public class TestController {
     private final ChunkService chunkService;
     private final RetrievalService retrievalService;
     private final PromptService promptService;
+    private final QueryRouterService queryRouterService;
 
     public TestController(TextCleanService textCleanService,
                           PdfService pdfService,
                           ChunkService chunkService,
                           RetrievalService retrievalService,
-                          PromptService promptService) {
+                          PromptService promptService,
+                          QueryRouterService queryRouterService) {
         this.textCleanService = textCleanService;
         this.pdfService = pdfService;
         this.chunkService = chunkService;
         this.retrievalService = retrievalService;
         this.promptService = promptService;
+        this.queryRouterService = queryRouterService;
     }
 
     @GetMapping("/test")
@@ -152,6 +157,38 @@ public class TestController {
     @GetMapping("/prompt-test")
     public PromptBundle promptTest(@RequestParam("question") String question) {
         return promptService.buildPromptBundle(question, retrievalService.retrieve(question));
+    }
+
+    /*
+    混合检索测试
+     */
+    @GetMapping("/hybrid-search-test")
+    public List<SearchHit> hybridSearchTest(@RequestParam("question") String question){
+        return retrievalService.retrieve(question);
+    }
+
+    /*
+    查看当前索引状态
+     */
+    @GetMapping("/index-status-test")
+    public String indexStatusTest() {
+        return "chunk缓存数：" + retrievalService.getCachedChunkCountWithoutRefresh()
+                + "，向量索引数：" + retrievalService.getVectorIndexSizeWithoutRefresh();
+    }
+
+    /*
+    手动刷新索引
+     */
+    @PostMapping("/refresh-index-test")
+    public String refreshIndexTest(){
+        retrievalService.refreshIndex();
+        return "索引刷新完成, chunk缓存数: " + retrievalService.getCachedChunks().size()
+                + ", 向量索引数: " + retrievalService.getVectorIndexSize();
+    }
+
+    @GetMapping("/route-test")
+    public TopicRouteResult routeTest(@RequestParam("question") String question) {
+        return queryRouterService.route(question);
     }
 
 }
